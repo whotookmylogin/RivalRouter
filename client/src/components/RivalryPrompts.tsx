@@ -77,7 +77,8 @@ export default function RivalryPrompts({
 
   // Get model display name (without vendor prefix)
   const getModelDisplayName = (modelId: string) => {
-    return modelId.includes('/') ? modelId.split('/')[1] : modelId;
+    if (!modelId) return '';
+    return typeof modelId === 'string' && modelId.includes('/') ? modelId.split('/')[1] : modelId;
   };
 
   // Find the relevant prompts for the selected model chain
