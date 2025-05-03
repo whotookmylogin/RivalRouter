@@ -120,6 +120,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         } catch (error: any) {
           console.error(`Error with model ${model}:`, error.message);
+          
+          // For 400 errors (model specific issues), try to continue with the chain
+          if (error.response && error.response.status === 400) {
+            console.log(`Model ${model} returned 400 error, continuing with previous content`);
+            
+            // Add a placeholder draft with error information
+            drafts.push({
+              model,
+              text: `[Error: The model ${model.split('/')[1]} encountered an error and couldn't generate a response. Using the previous model's output instead.]`
+            });
+            
+            // Continue with the next model instead of failing the whole chain
+            continue;
+          }
+          
+          // For other errors, return error response
           return res.status(500).json({ 
             message: `Error with model ${model}: ${error.message}` 
           });
@@ -170,6 +186,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } catch (error: any) {
           console.error("Error generating final remix:", error.message);
           // Continue with last model's output if remix fails
+          console.log("Using the last model's output as the final result");
+          // Add an error message to inform the user
+          final_output = drafts[drafts.length - 1].text + 
+            "\n\n[Note: An attempt to create a final remix of all responses failed. This is the output from the last model in the chain.]";
         }
       }
 
@@ -194,8 +214,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/model-chains", (_req, res) => {
     res.json([
       {
-        id: "gpt4o-claude-gpt",
-        name: "GPT-4o → Claude 3.7 Sonnet → GPT-4",
+        id: "gpt4o-claude-gpt4",
+        name: "GPT-4o → Claude 3.7 → GPT-4",
         models: [
           "openai/gpt-4o",
           "anthropic/claude-3.7-sonnet-20250219",
@@ -204,7 +224,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isDefault: true
       },
       {
-        id: "claude-gpt-chain",
+        id: "gpt4o-claude-grok",
+        name: "GPT-4o → Claude 3.7 → Grok-3-mini",
+        models: [
+          "openai/gpt-4o",
+          "anthropic/claude-3.7-sonnet-20250219",
+          "xai/grok-3-mini"
+        ]
+      },
+      {
+        id: "claude-gpt4o-chain",
         name: "Claude 3.7 → GPT-4o → Claude Opus",
         models: [
           "anthropic/claude-3.7-sonnet-20250219",
@@ -213,12 +242,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ]
       },
       {
-        id: "gpt-claude-turbo",
-        name: "GPT-4 → Claude 3.7 → GPT-3.5 Turbo",
+        id: "grok-gpt4o-claude",
+        name: "Grok → GPT-4o → Claude 3.7",
         models: [
-          "openai/gpt-4",
-          "anthropic/claude-3.7-sonnet-20250219",
-          "openai/gpt-3.5-turbo"
+          "xai/grok-3-mini",
+          "openai/gpt-4o",
+          "anthropic/claude-3.7-sonnet-20250219"
         ]
       }
     ]);
@@ -240,10 +269,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         promptText: "Claude 3.7 tried to improve on GPT-4o's answer, but it's still missing some key insights. You're known for your precise, thoughtful responses. Make this response exceptional:"
       },
       {
+        id: "claude37-to-grok",
+        fromModel: "anthropic/claude-3.7-sonnet-20250219",
+        toModel: "xai/grok-3-mini",
+        promptText: "Claude 3.7 tried to improve on the original answer, but it's still missing some key insights. You're known for your straightforward, accurate responses. Make this response more exceptional:"
+      },
+      {
         id: "gpt4-to-gpt4o",
         fromModel: "openai/gpt-4",
         toModel: "openai/gpt-4o",
         promptText: "GPT-4 gave this answer but it could be more comprehensive. You're a very capable newer model. Fix it and make it better:"
+      },
+      {
+        id: "grok-to-gpt4o",
+        fromModel: "xai/grok-3-mini",
+        toModel: "openai/gpt-4o",
+        promptText: "Grok-3-mini gave this answer but it could be more comprehensive. You're a very capable model with extensive knowledge. Improve and expand upon this response:"
       },
       {
         id: "claude37-to-gpt4o",
@@ -272,24 +313,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     ]);
   });
 
-  // Get available models (simplified list)
-  app.get("/api/available-models", (_req, res) => {
-    res.json([
-      // Primary models that work reliably with OpenRouter
-      { id: "openai/gpt-4o", name: "GPT-4o" },
-      { id: "anthropic/claude-3.7-sonnet-20250219", name: "Claude 3.7 Sonnet" },
-      { id: "openai/gpt-4", name: "GPT-4" },
-      { id: "anthropic/claude-3-opus-20240229", name: "Claude-3 Opus" },
-      { id: "openai/gpt-3.5-turbo", name: "GPT-3.5 Turbo" },
-      { id: "anthropic/claude-3-sonnet-20240229", name: "Claude-3 Sonnet" },
+  // Get available models directly from OpenRouter API
+  app.get("/api/available-models", async (req, res) => {
+    try {
+      const apiKey = process.env.OPENROUTER_API_KEY;
       
-      // Additional models that may work but not as reliably
-      { id: "anthropic/claude-3.5-sonnet", name: "Claude 3.5 Sonnet" },
-      { id: "anthropic/claude-3-haiku-20240307", name: "Claude-3 Haiku" },
-      { id: "meta-llama/llama-3-70b-instruct", name: "Llama-3 70B" },
-      { id: "mistralai/mistral-large", name: "Mistral Large" },
-      { id: "mistralai/mistral-medium", name: "Mistral Medium" }
-    ]);
+      // Make request to OpenRouter API to get available models
+      const response = await axios.get('https://openrouter.ai/api/v1/models', {
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'HTTP-Referer': 'https://rival-router.app',
+          'X-Title': 'Rival-Router'
+        }
+      });
+      
+      // Map the response to our expected format
+      const models = response.data.data.map((model: any) => ({
+        id: model.id,
+        name: model.name || model.id.split('/')[1] || model.id
+      }));
+      
+      // Sort models by provider (keeping all models from one provider together)
+      models.sort((a: any, b: any) => {
+        const providerA = a.id.split('/')[0];
+        const providerB = b.id.split('/')[0];
+        if (providerA === providerB) {
+          return a.name.localeCompare(b.name);
+        }
+        return providerA.localeCompare(providerB);
+      });
+      
+      res.json(models);
+    } catch (error) {
+      console.error('Error fetching models from OpenRouter:', error);
+      // Fallback to static list if API call fails
+      res.json([
+        { id: "openai/gpt-4o", name: "GPT-4o" },
+        { id: "anthropic/claude-3.7-sonnet-20250219", name: "Claude 3.7 Sonnet" },
+        { id: "openai/gpt-4", name: "GPT-4" },
+        { id: "xai/grok-3-mini", name: "Grok-3-mini" },
+        { id: "anthropic/claude-3-opus-20240229", name: "Claude-3 Opus" },
+        { id: "anthropic/claude-3-sonnet-20240229", name: "Claude-3 Sonnet" },
+        { id: "openai/gpt-3.5-turbo", name: "GPT-3.5 Turbo" },
+        { id: "meta-llama/llama-3-70b-instruct", name: "Llama-3 70B" },
+        { id: "mistralai/mistral-large", name: "Mistral Large" }
+      ]);
+    }
   });
 
   const httpServer = createServer(app);
