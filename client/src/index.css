@@ -107,3 +107,25 @@
   transform: translateY(-50%);
   z-index: -1;
 }
+
+/* Fix for code block overflow */
+pre, code {
+  max-width: 100%;
+  white-space: pre-wrap !important;
+  word-wrap: break-word !important;
+  overflow-wrap: break-word !important;
+  word-break: break-word !important;
+}
+
+/* Ensure content doesn't overflow its container */
+.prose {
+  max-width: 100% !important;
+  overflow-wrap: break-word !important;
+}
+
+/* Ensure tables don't extend beyond container */
+.prose table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+}

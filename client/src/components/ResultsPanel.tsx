@@ -105,14 +105,20 @@ export default function ResultsPanel({ results }: ResultsPanelProps) {
         
         <CardContent className="p-6">
           <TabsContent value="finalOutput" className="m-0">
-            <div className="prose prose-sm max-w-none overflow-x-auto whitespace-pre-wrap break-words">
+            <div className="prose prose-sm max-w-none break-words">
               {results.final_output ? (
                 <div 
                   dangerouslySetInnerHTML={{ 
                     __html: results.final_output
                       .replace(/\n/g, '<br />')
                   }}
-                  className="overflow-x-auto whitespace-pre-wrap"
+                  className="break-words overflow-hidden"
+                  style={{ 
+                    maxWidth: '100%', 
+                    wordWrap: 'break-word',
+                    overflowWrap: 'break-word',
+                    wordBreak: 'break-word'
+                  }}
                 />
               ) : (
                 <div 
@@ -120,7 +126,13 @@ export default function ResultsPanel({ results }: ResultsPanelProps) {
                     __html: results.drafts[results.drafts.length - 1].text
                       .replace(/\n/g, '<br />')
                   }} 
-                  className="overflow-x-auto whitespace-pre-wrap"
+                  className="break-words overflow-hidden"
+                  style={{ 
+                    maxWidth: '100%', 
+                    wordWrap: 'break-word',
+                    overflowWrap: 'break-word',
+                    wordBreak: 'break-word'
+                  }}
                 />
               )}
             </div>
@@ -132,13 +144,19 @@ export default function ResultsPanel({ results }: ResultsPanelProps) {
                 <h3 className="font-medium text-gray-900 mb-2">
                   {draft.model.includes('/') ? draft.model.split('/')[1] : draft.model}
                 </h3>
-                <div className="prose prose-sm max-w-none overflow-x-auto whitespace-pre-wrap break-words">
+                <div className="prose prose-sm max-w-none break-words">
                   <div 
                     dangerouslySetInnerHTML={{ 
                       __html: draft.text
                         .replace(/\n/g, '<br />')
                     }} 
-                    className="overflow-x-auto whitespace-pre-wrap"
+                    className="break-words overflow-hidden"
+                    style={{ 
+                      maxWidth: '100%', 
+                      wordWrap: 'break-word',
+                      overflowWrap: 'break-word',
+                      wordBreak: 'break-word'
+                    }}
                   />
                 </div>
               </div>
