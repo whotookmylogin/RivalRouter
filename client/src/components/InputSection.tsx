@@ -222,11 +222,26 @@ export default function InputSection({
       
     } catch (error: any) {
       console.error("Error processing request:", error);
-      toast({
-        title: "Error",
-        description: error.message || "Failed to process your request",
-        variant: "destructive",
-      });
+      
+      // Check if the error is about missing API key
+      if (error.message && (
+        error.message.includes("API key is required") || 
+        error.message.includes("Unauthorized") ||
+        error.message.includes("Invalid API key")
+      )) {
+        toast({
+          title: "API Key Error",
+          description: "An OpenRouter API key is required. Please add your API key in the settings panel or set the OPENROUTER_API_KEY environment variable.",
+          variant: "destructive",
+          duration: 8000,
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: error.message || "Failed to process your request",
+          variant: "destructive",
+        });
+      }
     } finally {
       setIsProcessing(false);
     }

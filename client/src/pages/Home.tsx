@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Header from "@/components/Header";
 import InputSection from "@/components/InputSection";
 import SidePanel from "@/components/SidePanel";
 import { ModelChain, ModelDraft, RivalRouterResult, RivalryPrompt } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
+import { InfoIcon } from "lucide-react";
 
 export default function Home() {
   const [results, setResults] = useState<RivalRouterResult | null>(null);
@@ -33,6 +35,31 @@ export default function Home() {
   
   // Selected model chain
   const [selectedModelChain, setSelectedModelChain] = useState<ModelChain | null>(null);
+  
+  // Toast notification
+  const { toast } = useToast();
+  
+  // Check for API key on load
+  useEffect(() => {
+    // Give a few seconds to let the app load before showing the message
+    const timer = setTimeout(() => {
+      if (!apiKey || apiKey.trim() === '') {
+        toast({
+          title: "API Key Required",
+          description: "Please set your OpenRouter API key in the settings panel to use this application.",
+          duration: 10000,
+          action: (
+            <div className="flex items-center text-amber-600">
+              <InfoIcon className="h-4 w-4 mr-1" />
+              <span>See settings panel →</span>
+            </div>
+          ),
+        });
+      }
+    }, 2000);
+    
+    return () => clearTimeout(timer);
+  }, [apiKey, toast]);
 
   return (
     <div className="flex flex-col min-h-screen">

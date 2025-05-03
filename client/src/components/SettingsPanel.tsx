@@ -100,6 +100,17 @@ export default function SettingsPanel({
             <Label htmlFor="apiKey" className="block text-sm font-medium text-gray-700">
               OpenRouter API Key
             </Label>
+            <div className="mt-1 mb-2">
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-800 mb-3">
+                <p><strong>Important:</strong> You need an OpenRouter API key to use this application.</p>
+                <p className="mt-1">The key can be provided in two ways:</p>
+                <ol className="list-decimal pl-5 mt-1 space-y-1">
+                  <li>Enter your API key below and save the settings</li>
+                  <li>Or set the <code className="bg-amber-100 px-1 rounded">OPENROUTER_API_KEY</code> environment variable in Replit secrets</li>
+                </ol>
+                <p className="mt-2 text-xs">If you're remixing this project, you'll need to get your own API key from <a href="https://openrouter.ai" target="_blank" rel="noopener noreferrer" className="underline">OpenRouter.ai</a></p>
+              </div>
+            </div>
             <div className="mt-1 flex rounded-md shadow-sm">
               <div className="relative flex items-stretch flex-grow focus-within:z-10">
                 <Input
