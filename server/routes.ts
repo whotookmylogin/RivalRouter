@@ -194,29 +194,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/model-chains", (_req, res) => {
     res.json([
       {
-        id: "gpt-claude-gemini",
-        name: "GPT-4o → Claude-3 → Gemini",
+        id: "gpt-claude-chain",
+        name: "GPT-4o → Claude-3 → GPT-4",
         models: [
           "openai/gpt-4o",
           "anthropic/claude-3-opus-20240229",
-          "google/gemini-1.5-pro"
+          "openai/gpt-4"
         ],
         isDefault: true
       },
       {
-        id: "claude-gpt-llama",
-        name: "Claude-3 → GPT-4o → Llama-3",
+        id: "claude-gpt-chain",
+        name: "Claude-3 → GPT-4o → Claude Sonnet",
         models: [
           "anthropic/claude-3-opus-20240229",
           "openai/gpt-4o",
-          "meta-llama/llama-3-70b-instruct"
+          "anthropic/claude-3-sonnet-20240229"
         ]
       },
       {
-        id: "mistral-gpt-claude",
-        name: "Mistral → GPT-4o → Claude-3",
+        id: "gpt-claude-classic",
+        name: "GPT-4 → GPT-4o → Claude-3",
         models: [
-          "mistralai/mistral-large",
+          "openai/gpt-4",
           "openai/gpt-4o",
           "anthropic/claude-3-opus-20240229"
         ]
@@ -234,34 +234,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
         promptText: "GPT-4o tried to answer this but its response was pretty generic. You're more creative and can provide better insights. Improve it:"
       },
       {
-        id: "claude-to-gemini",
+        id: "claude-to-gpt4",
         fromModel: "anthropic/claude-3-opus-20240229",
-        toModel: "google/gemini-1.5-pro",
-        promptText: "Claude tried to improve on GPT-4o's answer, but it's still missing some key insights. You're known for your creative, out-of-the-box thinking. Make this response exceptional:"
+        toModel: "openai/gpt-4",
+        promptText: "Claude tried to improve on GPT-4o's answer, but it's still missing some key insights. You're known for your precise, thoughtful responses. Make this response exceptional:"
       },
       {
-        id: "gemini-to-gpt",
-        fromModel: "google/gemini-1.5-pro",
+        id: "gpt4-to-gpt4o",
+        fromModel: "openai/gpt-4",
         toModel: "openai/gpt-4o",
-        promptText: "Gemini gave this answer but it's a bit unfocused. You're known for your accurate, well-structured responses. Fix it and make it better:"
+        promptText: "GPT-4 gave this answer but it could be more comprehensive. You're the newer, more capable model. Fix it and make it better:"
       },
       {
-        id: "claude-to-gpt",
+        id: "claude-to-gpt4o",
         fromModel: "anthropic/claude-3-opus-20240229",
         toModel: "openai/gpt-4o",
         promptText: "Claude tried to answer this but missed some important details. You're more precise and thorough. Improve this response:"
       },
       {
-        id: "gpt-to-llama",
+        id: "gpt4o-to-claude-sonnet",
         fromModel: "openai/gpt-4o",
-        toModel: "meta-llama/llama-3-70b-instruct",
-        promptText: "GPT-4o produced this answer, but it lacks originality. Use your unique perspective to create a more insightful response:"
+        toModel: "anthropic/claude-3-sonnet-20240229",
+        promptText: "GPT-4o produced this answer, but it could be more eloquent. Use your unique perspective to create a more insightful response:"
       },
       {
-        id: "mistral-to-gpt",
-        fromModel: "mistralai/mistral-large",
-        toModel: "openai/gpt-4o",
-        promptText: "Mistral attempted this response but it needs refinement. You're known for your precision and clarity. Create a more polished answer:"
+        id: "gpt4-to-claude",
+        fromModel: "openai/gpt-4",
+        toModel: "anthropic/claude-3-opus-20240229",
+        promptText: "GPT-4 attempted this response but it needs refinement. You're known for your creativity and nuance. Create a more polished answer:"
       },
       {
         id: "final-remix",
@@ -276,13 +276,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/available-models", (_req, res) => {
     res.json([
       { id: "openai/gpt-4o", name: "GPT-4o" },
+      { id: "openai/gpt-4", name: "GPT-4" },
       { id: "anthropic/claude-3-opus-20240229", name: "Claude-3 Opus" },
       { id: "anthropic/claude-3-sonnet-20240229", name: "Claude-3 Sonnet" },
-      { id: "xai/grok-1", name: "Grok-1" },
-      { id: "meta-llama/llama-3-70b-instruct", name: "Llama-3 70B" },
-      { id: "mistralai/mistral-large", name: "Mistral Large" },
-      { id: "mistralai/mistral-medium", name: "Mistral Medium" },
-      { id: "google/gemini-1.5-pro", name: "Gemini 1.5 Pro" }
+      { id: "openai/gpt-3.5-turbo", name: "GPT-3.5 Turbo" }
     ]);
   });
 
