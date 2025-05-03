@@ -114,13 +114,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
             { headers }
           );
 
-          const modelOutput = response.data.choices[0].message.content;
-          totalTokens += response.data.usage.total_tokens;
+          // Validate response structure before accessing properties
+          if (!response.data || !response.data.choices || 
+              !Array.isArray(response.data.choices) || 
+              !response.data.choices[0] || 
+              !response.data.choices[0].message) {
+            throw new Error("Invalid response structure from OpenRouter API");
+          }
+
+          const modelOutput = response.data.choices[0].message.content || '';
           
-          // Calculate approximate cost (simplified)
-          // This is a rough estimate - production would need a more accurate calculation
-          const costPerToken = 0.000008; // Example rate
-          totalCost += response.data.usage.total_tokens * costPerToken;
+          // Safely access usage data
+          if (response.data.usage && typeof response.data.usage.total_tokens === 'number') {
+            totalTokens += response.data.usage.total_tokens;
+            
+            // Calculate approximate cost (simplified)
+            // This is a rough estimate - production would need a more accurate calculation
+            const costPerToken = 0.000008; // Example rate
+            totalCost += response.data.usage.total_tokens * costPerToken;
+          } else {
+            // Estimate tokens if usage data is missing
+            const estimatedTokens = Math.ceil(modelOutput.length / 4); // Rough estimate
+            totalTokens += estimatedTokens;
+            totalCost += estimatedTokens * 0.000008;
+          }
           
           // Update current content for next iteration
           currentContent = modelOutput;
@@ -133,24 +150,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } catch (error: any) {
           console.error(`Error with model ${model}:`, error.message);
           
-          // For 400 errors (model specific issues), try to continue with the chain
-          if (error.response && error.response.status === 400) {
-            console.log(`Model ${model} returned 400 error, continuing with previous content`);
+          // For API errors (400/500), try to continue with the chain
+          if (error.response) {
+            console.log(`Model ${model} returned ${error.response.status} error, continuing with previous content`);
+            
+            // Get model name safely
+            const modelName = model.split('/')[1] || model;
             
             // Add a placeholder draft with error information
             drafts.push({
               model,
-              text: `[Error: The model ${model.split('/')[1]} encountered an error and couldn't generate a response. Using the previous model's output instead.]`
+              text: `[Error: The model ${modelName} encountered an error (${error.response.status}) and couldn't generate a response. Using the previous model's output instead.]`
             });
             
             // Continue with the next model instead of failing the whole chain
             continue;
           }
           
-          // For other errors, return error response
-          return res.status(500).json({ 
-            message: `Error with model ${model}: ${error.message}` 
+          // For network or other errors, also try to continue
+          console.log(`Error with model ${model}: ${error.message}, continuing with chain`);
+          
+          // Get model name safely
+          const modelName = model.split('/')[1] || model;
+          
+          // Add a placeholder draft with error information
+          drafts.push({
+            model,
+            text: `[Error: The model ${modelName} encountered an error: ${error.message}. Using the previous model's output instead.]`
           });
+          
+          // Continue with the next model instead of failing the whole chain
+          continue;
         }
       }
 
@@ -190,11 +220,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
             { headers }
           );
 
-          final_output = response.data.choices[0].message.content;
-          totalTokens += response.data.usage.total_tokens;
-          // Using same cost per token as before
-          const costPerToken = 0.000008; // Example rate
-          totalCost += response.data.usage.total_tokens * costPerToken;
+          // Validate response structure before accessing properties
+          if (!response.data || !response.data.choices || 
+              !Array.isArray(response.data.choices) || 
+              !response.data.choices[0] || 
+              !response.data.choices[0].message) {
+            throw new Error("Invalid response structure from OpenRouter API in final remix");
+          }
+
+          final_output = response.data.choices[0].message.content || '';
+          
+          // Safely access usage data
+          if (response.data.usage && typeof response.data.usage.total_tokens === 'number') {
+            totalTokens += response.data.usage.total_tokens;
+            
+            // Calculate approximate cost (simplified)
+            const costPerToken = 0.000008; // Example rate
+            totalCost += response.data.usage.total_tokens * costPerToken;
+          } else {
+            // Estimate tokens if usage data is missing
+            const estimatedTokens = Math.ceil(final_output.length / 4); // Rough estimate
+            totalTokens += estimatedTokens;
+            totalCost += estimatedTokens * 0.000008;
+          }
         } catch (error: any) {
           console.error("Error generating final remix:", error.message);
           // Continue with last model's output if remix fails
