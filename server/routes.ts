@@ -194,12 +194,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/model-chains", (_req, res) => {
     res.json([
       {
-        id: "gpt4o-claude-grok",
-        name: "GPT-4o → Claude 3.7 Sonnet → Grok-3-mini",
+        id: "gpt4o-claude-gpt",
+        name: "GPT-4o → Claude 3.7 Sonnet → GPT-4",
         models: [
           "openai/gpt-4o",
           "anthropic/claude-3.7-sonnet-20250219",
-          "xai/grok-3-mini"
+          "openai/gpt-4"
         ],
         isDefault: true
       },
@@ -213,12 +213,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ]
       },
       {
-        id: "grok-gpt-claude",
-        name: "Grok-3-mini → GPT-4o → Claude 3.7",
+        id: "gpt-claude-turbo",
+        name: "GPT-4 → Claude 3.7 → GPT-3.5 Turbo",
         models: [
-          "xai/grok-3-mini",
-          "openai/gpt-4o",
-          "anthropic/claude-3.7-sonnet-20250219"
+          "openai/gpt-4",
+          "anthropic/claude-3.7-sonnet-20250219",
+          "openai/gpt-3.5-turbo"
         ]
       }
     ]);
@@ -234,16 +234,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         promptText: "GPT-4o tried to answer this but its response was pretty generic. You're more creative and can provide better insights. Improve it:"
       },
       {
-        id: "claude37-to-grok3mini",
+        id: "claude37-to-gpt4",
         fromModel: "anthropic/claude-3.7-sonnet-20250219",
-        toModel: "xai/grok-3-mini",
+        toModel: "openai/gpt-4",
         promptText: "Claude 3.7 tried to improve on GPT-4o's answer, but it's still missing some key insights. You're known for your precise, thoughtful responses. Make this response exceptional:"
       },
       {
-        id: "grok3mini-to-gpt4o",
-        fromModel: "xai/grok-3-mini",
+        id: "gpt4-to-gpt4o",
+        fromModel: "openai/gpt-4",
         toModel: "openai/gpt-4o",
-        promptText: "Grok-3-mini gave this answer but it could be more comprehensive. You're a very capable model. Fix it and make it better:"
+        promptText: "GPT-4 gave this answer but it could be more comprehensive. You're a very capable newer model. Fix it and make it better:"
       },
       {
         id: "claude37-to-gpt4o",
@@ -252,16 +252,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         promptText: "Claude 3.7 tried to answer this but missed some important details. You're more precise and thorough. Improve this response:"
       },
       {
-        id: "gpt4o-to-claude37",
+        id: "gpt4o-to-claude-opus",
         fromModel: "openai/gpt-4o",
-        toModel: "anthropic/claude-3.7-sonnet-20250219",
+        toModel: "anthropic/claude-3-opus-20240229",
         promptText: "GPT-4o produced this answer, but it could be more eloquent. Use your unique perspective to create a more insightful response:"
       },
       {
-        id: "grok3mini-to-claude37",
-        fromModel: "xai/grok-3-mini",
+        id: "gpt4-to-claude37",
+        fromModel: "openai/gpt-4",
         toModel: "anthropic/claude-3.7-sonnet-20250219",
-        promptText: "Grok-3-mini attempted this response but it needs refinement. You're known for your creativity and nuance. Create a more polished answer:"
+        promptText: "GPT-4 attempted this response but it needs refinement. You're known for your creativity and nuance. Create a more polished answer:"
       },
       {
         id: "final-remix",
@@ -275,17 +275,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get available models (simplified list)
   app.get("/api/available-models", (_req, res) => {
     res.json([
+      // Primary models that work reliably with OpenRouter
       { id: "openai/gpt-4o", name: "GPT-4o" },
       { id: "anthropic/claude-3.7-sonnet-20250219", name: "Claude 3.7 Sonnet" },
-      { id: "xai/grok-3-mini", name: "Grok-3-mini" },
       { id: "openai/gpt-4", name: "GPT-4" },
       { id: "anthropic/claude-3-opus-20240229", name: "Claude-3 Opus" },
-      { id: "anthropic/claude-3-sonnet-20240229", name: "Claude-3 Sonnet" },
       { id: "openai/gpt-3.5-turbo", name: "GPT-3.5 Turbo" },
+      { id: "anthropic/claude-3-sonnet-20240229", name: "Claude-3 Sonnet" },
+      
+      // Additional models that may work but not as reliably
       { id: "anthropic/claude-3.5-sonnet", name: "Claude 3.5 Sonnet" },
       { id: "anthropic/claude-3-haiku-20240307", name: "Claude-3 Haiku" },
       { id: "meta-llama/llama-3-70b-instruct", name: "Llama-3 70B" },
-      { id: "mistralai/mistral-large", name: "Mistral Large" }
+      { id: "mistralai/mistral-large", name: "Mistral Large" },
+      { id: "mistralai/mistral-medium", name: "Mistral Medium" }
     ]);
   });
 
