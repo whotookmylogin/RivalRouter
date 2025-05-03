@@ -194,12 +194,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/model-chains", (_req, res) => {
     res.json([
       {
-        id: "gpt-claude-grok",
-        name: "GPT-4o → Claude-3 → Grok-1",
+        id: "gpt-claude-gemini",
+        name: "GPT-4o → Claude-3 → Gemini",
         models: [
           "openai/gpt-4o",
           "anthropic/claude-3-opus-20240229",
-          "xai/grok-1"
+          "google/gemini-1.5-pro"
         ],
         isDefault: true
       },
@@ -234,16 +234,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         promptText: "GPT-4o tried to answer this but its response was pretty generic. You're more creative and can provide better insights. Improve it:"
       },
       {
-        id: "claude-to-grok",
+        id: "claude-to-gemini",
         fromModel: "anthropic/claude-3-opus-20240229",
-        toModel: "xai/grok-1",
+        toModel: "google/gemini-1.5-pro",
         promptText: "Claude tried to improve on GPT-4o's answer, but it's still missing some key insights. You're known for your creative, out-of-the-box thinking. Make this response exceptional:"
       },
       {
-        id: "grok-to-gpt",
-        fromModel: "xai/grok-1",
+        id: "gemini-to-gpt",
+        fromModel: "google/gemini-1.5-pro",
         toModel: "openai/gpt-4o",
-        promptText: "Grok gave this answer but it's a bit unfocused. You're known for your accurate, well-structured responses. Fix it and make it better:"
+        promptText: "Gemini gave this answer but it's a bit unfocused. You're known for your accurate, well-structured responses. Fix it and make it better:"
       },
       {
         id: "claude-to-gpt",
