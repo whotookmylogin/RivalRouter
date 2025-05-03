@@ -4,6 +4,18 @@ import { storage } from "./storage";
 import axios from "axios";
 import { generateRequestSchema, type RivalRouterResult } from "@shared/schema";
 
+// Helper function to get the OpenRouter API key
+function getOpenRouterKey(apiKey?: string): string {
+  // Always prioritize environment variable for security
+  const key = process.env.OPENROUTER_API_KEY || apiKey;
+  
+  if (!key) {
+    throw new Error("OpenRouter API key is required. Please add it in the settings or set the OPENROUTER_API_KEY environment variable.");
+  }
+  
+  return key;
+}
+
 interface OpenRouterMessage {
   role: string;
   content: string;
