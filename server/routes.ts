@@ -53,6 +53,20 @@ interface OpenRouterResponse {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // API route to check if API key exists
+  app.get("/api/check-api-key", (_req, res) => {
+    try {
+      const key = process.env.OPENROUTER_API_KEY;
+      if (!key) {
+        // Don't expose detailed information, just return status
+        return res.json({ status: 'missing' });
+      }
+      return res.json({ status: 'available' });
+    } catch (error) {
+      res.status(500).json({ status: 'error' });
+    }
+  });
+
   // API routes
   app.post("/api/generate", async (req, res) => {
     try {
