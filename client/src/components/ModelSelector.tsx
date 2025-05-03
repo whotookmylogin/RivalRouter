@@ -41,14 +41,23 @@ export default function ModelSelector({
   
   // Update custom chain when a model is selected
   const updateModelInChain = (index: number, modelId: string) => {
-    const newChain = [...customChain];
+    // If we have an existing selectedModelChain, use its models as a base
+    let currentModels = selectedModelChain?.models || [];
+    
+    // Make a copy of the current models array
+    const newChain = [...currentModels];
+    
+    // Update only the selected model at the specified index
     newChain[index] = modelId;
+    
+    // Update the custom chain state
     setCustomChain(newChain);
     
     // Create a custom chain object to update the selected chain
+    // Preserve the original chain ID and name if possible
     const updatedChain: ModelChain = {
-      id: 'custom-chain',
-      name: 'Custom Chain',
+      id: selectedModelChain?.id || 'custom-chain',
+      name: selectedModelChain?.name || 'Custom Chain',
       models: newChain,
       isDefault: false
     };
