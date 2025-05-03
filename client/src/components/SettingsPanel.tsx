@@ -105,10 +105,10 @@ export default function SettingsPanel({
                 <p><strong>Important:</strong> You need an OpenRouter API key to use this application.</p>
                 <p className="mt-1">The key can be provided in two ways:</p>
                 <ol className="list-decimal pl-5 mt-1 space-y-1">
-                  <li>Enter your API key below and save the settings</li>
-                  <li>Or set the <code className="bg-amber-100 px-1 rounded">OPENROUTER_API_KEY</code> environment variable in Replit secrets</li>
+                  <li>Enter your API key below and save the settings (stored in your browser only)</li>
+                  <li>Or set the <code className="bg-amber-100 px-1 rounded">OPENROUTER_API_KEY</code> environment variable in Replit Secrets (more secure)</li>
                 </ol>
-                <p className="mt-2 text-xs">If you're remixing this project, you'll need to get your own API key from <a href="https://openrouter.ai" target="_blank" rel="noopener noreferrer" className="underline">OpenRouter.ai</a></p>
+                <p className="mt-2 text-xs"><strong className="text-red-600">⚠️ IMPORTANT:</strong> If you remix this project, you'll need to add your own API key from <a href="https://openrouter.ai" target="_blank" rel="noopener noreferrer" className="underline">OpenRouter.ai</a> to the project Secrets. The original creator's API key is not included in remixes.</p>
               </div>
             </div>
             <div className="mt-1 flex rounded-md shadow-sm">

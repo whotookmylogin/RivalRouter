@@ -4,3 +4,14 @@ dist
 server/public
 vite.config.ts.*
 *.tar.gz
+
+# Environment variables and secrets
+.env
+.env.local
+.env.development
+.env.production
+.env.*
+
+# Local storage
+localStorage/
+*.local.json

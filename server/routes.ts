@@ -13,7 +13,15 @@ function getOpenRouterKey(apiKey?: string): string {
     throw new Error("OpenRouter API key is required. Please add it in the settings or set the OPENROUTER_API_KEY environment variable.");
   }
   
-  return key;
+  // Security check: Validate the key format to ensure it's a valid OpenRouter key
+  if (typeof key === 'string' && key.trim().length > 0) {
+    if (!key.startsWith('sk_or_')) {
+      console.warn("Warning: The provided API key doesn't match the expected OpenRouter format (should start with 'sk_or_')");
+    }
+    return key.trim();
+  }
+  
+  throw new Error("Invalid OpenRouter API key format");
 }
 
 interface OpenRouterMessage {
