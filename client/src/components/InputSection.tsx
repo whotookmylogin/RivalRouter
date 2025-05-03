@@ -72,6 +72,8 @@ export default function InputSection({
 }: InputSectionProps) {
   const { toast } = useToast();
   const [estimatedTimeRemaining, setEstimatedTimeRemaining] = useState<number>(60);
+  const [promptsUsed, setPromptsUsed] = useState<number>(0);
+  const [showSubscriptionMessage, setShowSubscriptionMessage] = useState<boolean>(false);
   
   // Initialize form
   const form = useForm<FormValues>({
@@ -174,18 +176,19 @@ export default function InputSection({
       });
       
       // Make the actual API request
-      const response = await apiRequest("POST", "/api/generate", {
-        prompt: formData.userPrompt,
-        modelChain: selectedModelChain.models,
-        rivalryPrompts,
-        finalRemix: formData.finalRemix,
-        finalPrompt,
-        maxTokens,
-        disableLogging,
-        apiKey: apiKey || undefined,
+      const data = await apiRequest<RivalRouterResult>("/api/generate", {
+        method: "POST",
+        body: JSON.stringify({
+          prompt: formData.userPrompt,
+          modelChain: selectedModelChain.models,
+          rivalryPrompts,
+          finalRemix: formData.finalRemix,
+          finalPrompt,
+          maxTokens,
+          disableLogging,
+          apiKey: apiKey || undefined,
+        })
       });
-      
-      const data = await response.json();
       console.log("Received API response:", data);
       
       if (!data || !data.drafts) {
@@ -193,12 +196,20 @@ export default function InputSection({
       }
       
       // Update processing steps to show completion
-      const finalSteps = selectedModelChain.models.map((model, index) => ({
-        model,
-        status: 'completed' as const,
-        time: data.pipeline_ms ? Math.floor(data.pipeline_ms / selectedModelChain.models.length / 1000) : 10,
-        tokens: data.drafts[index] ? (data.tokens / selectedModelChain.models.length) : undefined,
-      }));
+      const finalSteps = selectedModelChain.models.map((model, index) => {
+        // Safely calculate tokens per model
+        let tokensPerModel: number | undefined = undefined;
+        if (typeof data.tokens === 'number' && data.drafts[index]) {
+          tokensPerModel = Math.floor(data.tokens / selectedModelChain.models.length);
+        }
+        
+        return {
+          model,
+          status: 'completed' as const,
+          time: data.pipeline_ms ? Math.floor(data.pipeline_ms / selectedModelChain.models.length / 1000) : 10,
+          tokens: tokensPerModel,
+        };
+      });
       
       // Add final remix step if enabled
       if (formData.finalRemix) {
@@ -206,7 +217,7 @@ export default function InputSection({
           model: "Final remix",
           status: 'completed' as const,
           time: 5,
-          tokens: data.tokens ? Math.floor(data.tokens * 0.2) : 500, // Estimate 20% of total tokens
+          tokens: (data.tokens !== undefined) ? Math.floor(data.tokens * 0.2) : 500, // Estimate 20% of total tokens
         });
       }
       
@@ -247,9 +258,35 @@ export default function InputSection({
     }
   };
 
-  // Handle form submission
+  // Load promptsUsed from localStorage on component mount
+  useEffect(() => {
+    const savedPromptsUsed = localStorage.getItem('promptsUsed');
+    if (savedPromptsUsed) {
+      setPromptsUsed(parseInt(savedPromptsUsed));
+    }
+  }, []);
+
+  // Handle form submission with limit
   const onSubmit = async (formData: FormValues) => {
+    // Check if the user has used their one free prompt
+    if (promptsUsed >= 1) {
+      setShowSubscriptionMessage(true);
+      toast({
+        title: "Free Trial Limit Reached",
+        description: "Please visit rivalprompt.com for a paid subscription to continue using this service.",
+        variant: "destructive",
+        duration: 8000,
+      });
+      return;
+    }
+
+    // Process the prompt
     await simulateProcessing(formData);
+    
+    // Update prompt count
+    const newCount = promptsUsed + 1;
+    setPromptsUsed(newCount);
+    localStorage.setItem('promptsUsed', newCount.toString());
   };
 
   return (
@@ -340,10 +377,35 @@ export default function InputSection({
         />
       )}
       
+      {/* Show subscription message if limit reached */}
+      {showSubscriptionMessage && (
+        <Card className="mt-6 border-2 border-amber-300">
+          <CardContent className="p-6">
+            <div className="text-center">
+              <h3 className="text-lg font-semibold text-red-600 mb-2">Free Trial Limit Reached</h3>
+              <p className="mb-4">You've used your one free prompt with Rival Prompt.</p>
+              <div className="p-4 bg-amber-50 rounded-lg mb-4">
+                <p className="font-medium">For unlimited access:</p>
+                <ul className="list-disc pl-6 mt-2 text-left">
+                  <li>Visit <a href="https://www.rivalprompt.com" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">www.rivalprompt.com</a> for a paid subscription</li>
+                  <li>Remix this project and add your own OpenRouter API key</li>
+                </ul>
+              </div>
+              <Button 
+                onClick={() => window.open('https://www.rivalprompt.com', '_blank')}
+                className="bg-gradient-to-r from-amber-500 to-amber-600 text-white hover:from-amber-600 hover:to-amber-700"
+              >
+                Get Unlimited Access
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* More explicit condition to ensure results are displayed */}
-      {!isProcessing && results ? (
+      {!isProcessing && results && !showSubscriptionMessage ? (
         <ResultsPanel results={results} />
-      ) : !isProcessing && (
+      ) : !isProcessing && !showSubscriptionMessage && (
         <div className="mt-6 text-center text-gray-500">
           {results === null ? 
             "Enter a prompt above to start the rivalry process" : 
