@@ -147,7 +147,7 @@ export default function InputSection({
     return () => clearInterval(timer);
   }, [isProcessing]);
 
-  // Mock processing for demo purposes
+  // Process the user's prompt through the model chain
   const simulateProcessing = async (formData: FormValues) => {
     if (!selectedModelChain) {
       toast({
@@ -167,6 +167,12 @@ export default function InputSection({
       updatedSteps[0] = { ...updatedSteps[0], status: 'processing' };
       setProcessingSteps(updatedSteps);
       
+      console.log("Making API request with:", {
+        prompt: formData.userPrompt,
+        modelChain: selectedModelChain.models,
+        finalRemix: formData.finalRemix
+      });
+      
       // Make the actual API request
       const response = await apiRequest("POST", "/api/generate", {
         prompt: formData.userPrompt,
@@ -180,13 +186,18 @@ export default function InputSection({
       });
       
       const data = await response.json();
+      console.log("Received API response:", data);
+      
+      if (!data || !data.drafts) {
+        throw new Error("Invalid response from server. Missing drafts data.");
+      }
       
       // Update processing steps to show completion
       const finalSteps = selectedModelChain.models.map((model, index) => ({
         model,
         status: 'completed' as const,
-        time: Math.floor(Math.random() * 15) + 5, // Random time between 5-20s
-        tokens: data.drafts[index] ? Math.floor(Math.random() * 2000) + 1000 : undefined,
+        time: data.pipeline_ms ? Math.floor(data.pipeline_ms / selectedModelChain.models.length / 1000) : 10,
+        tokens: data.drafts[index] ? (data.tokens / selectedModelChain.models.length) : undefined,
       }));
       
       // Add final remix step if enabled
@@ -194,13 +205,21 @@ export default function InputSection({
         finalSteps.push({
           model: "Final remix",
           status: 'completed' as const,
-          time: Math.floor(Math.random() * 10) + 3,
-          tokens: Math.floor(Math.random() * 1000) + 500,
+          time: 5,
+          tokens: data.tokens ? Math.floor(data.tokens * 0.2) : 500, // Estimate 20% of total tokens
         });
       }
       
       setProcessingSteps(finalSteps);
+      
+      // Set results and show a success message
       setResults(data);
+      
+      toast({
+        title: "Processing Complete",
+        description: "Your results are ready to view below",
+      });
+      
     } catch (error: any) {
       console.error("Error processing request:", error);
       toast({
@@ -306,8 +325,15 @@ export default function InputSection({
         />
       )}
       
-      {!isProcessing && results && (
+      {/* More explicit condition to ensure results are displayed */}
+      {!isProcessing && results ? (
         <ResultsPanel results={results} />
+      ) : !isProcessing && (
+        <div className="mt-6 text-center text-gray-500">
+          {results === null ? 
+            "Enter a prompt above to start the rivalry process" : 
+            "Processing results, please wait..."}
+        </div>
       )}
     </div>
   );

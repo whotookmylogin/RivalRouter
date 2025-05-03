@@ -13,34 +13,68 @@ interface ResultsPanelProps {
 export default function ResultsPanel({ results }: ResultsPanelProps) {
   const { toast } = useToast();
   
+  // Log results for debugging
+  console.log("Rendering ResultsPanel with results:", results);
+  
+  // Safeguard against missing or invalid results
+  if (!results || !results.drafts || results.drafts.length === 0) {
+    console.error("Invalid results data:", results);
+    return (
+      <Card className="mt-6 p-6">
+        <div className="text-red-500">
+          <p className="font-medium">Error displaying results</p>
+          <p>The AI model response data is invalid or incomplete.</p>
+        </div>
+      </Card>
+    );
+  }
+  
   const handleCopy = () => {
-    const textToCopy = results.final_output || results.drafts[results.drafts.length - 1].text;
-    navigator.clipboard.writeText(textToCopy);
-    toast({
-      title: "Copied to clipboard",
-      description: "The output has been copied to your clipboard",
-    });
+    try {
+      const textToCopy = results.final_output || results.drafts[results.drafts.length - 1].text;
+      navigator.clipboard.writeText(textToCopy);
+      toast({
+        title: "Copied to clipboard",
+        description: "The output has been copied to your clipboard",
+      });
+    } catch (err) {
+      console.error("Error copying to clipboard:", err);
+      toast({
+        title: "Copy Error",
+        description: "Failed to copy text to clipboard",
+        variant: "destructive"
+      });
+    }
   };
   
   const handleSave = () => {
-    const textToSave = results.final_output || results.drafts[results.drafts.length - 1].text;
-    const blob = new Blob([textToSave], { type: "text/plain" });
-    const url = URL.createObjectURL(blob);
-    
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "rival-router-output.txt";
-    document.body.appendChild(a);
-    a.click();
-    
-    // Clean up
-    URL.revokeObjectURL(url);
-    document.body.removeChild(a);
-    
-    toast({
-      title: "Saved",
-      description: "The output has been saved as a text file",
-    });
+    try {
+      const textToSave = results.final_output || results.drafts[results.drafts.length - 1].text;
+      const blob = new Blob([textToSave], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "rival-router-output.txt";
+      document.body.appendChild(a);
+      a.click();
+      
+      // Clean up
+      URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      
+      toast({
+        title: "Saved",
+        description: "The output has been saved as a text file",
+      });
+    } catch (err) {
+      console.error("Error saving file:", err);
+      toast({
+        title: "Save Error",
+        description: "Failed to save output as a file",
+        variant: "destructive"
+      });
+    }
   };
   
   return (
